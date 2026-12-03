@@ -1,7 +1,7 @@
-# Your problem statement
+# Your use case: SmartInvoice AI: Validation & Payment Automation
 
-Your team's problem statement will be added to this file **On Fri 4th Dec **, together with the problem statement PDF in `docs/Use case/` and a `docs/Data and FAQs` folder of sample data and answers to common questions. Every team gets them at the same time.
+Your full problem statement is [`docs/Use case/UC05_SmartInvoice_Problem_Statement.pdf`](docs/Use%20case/UC05_SmartInvoice_Problem_Statement.pdf). It is the official copy: read all of it before you start.
 
-Until then: check that everyone on your team can clone this repo and push (see the README), read the template's **Must-have files** section, and look at the deck template in `docs/Presentation template/`.
+Synthetic data and FAQs for it are in [`docs/Data and FAQs/`](docs/Data%20and%20FAQs/). Use them as provided, keep them inside that folder, and don't edit them.
 
-When they arrive, run `git pull` before you start, so your copy has them.
+Your presentation template is in [`docs/Presentation template/`](docs/Presentation%20template/): see [`docs/README.md`](docs/README.md) for where your deck goes.

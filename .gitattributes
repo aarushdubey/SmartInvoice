@@ -6,3 +6,4 @@
 *.zip binary
 *.whl binary
 *.db binary
+*.deb binary

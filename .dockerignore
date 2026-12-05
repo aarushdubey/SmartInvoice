@@ -1,0 +1,14 @@
+.git
+.github
+.env
+**/__pycache__
+**/*.pyc
+**/*.db
+**/*.db-wal
+**/*.db-shm
+.venv
+venv
+artifacts
+PREP_CHECKLIST.md
+TEAM_PLAN.md
+ACCESS_CHECK.md

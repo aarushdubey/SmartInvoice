@@ -1,19 +1,38 @@
-# HACKATHON-PLACEHOLDER: replace this whole file with your own Dockerfile.
-#
-# We build, test and run every repo automatically from a fresh clone, without internet access, before the
-# judges review the finalists. While this placeholder is here, your repo counts as having no Dockerfile.
-#
-# Your Dockerfile must:
-#   1. Start with FROM and a base image for your language (e.g. python:3.12-slim, node:20-slim,
-#      eclipse-temurin:21).
-#   2. COPY only files that are committed to this repo (e.g. code/requirements.txt, code/package.json and
-#      code/package-lock.json). A file that exists only on your laptop breaks the build.
-#   3. Install your test tool inside the image (e.g. pytest in requirements.txt, jest in devDependencies):
-#      we run your tests inside the image, with no internet.
-#   4. EXPOSE the port your app listens on, and start the app on 0.0.0.0 (not 127.0.0.1 or localhost).
-#   5. Start with only the example values in .env.example (never put real secrets in the image).
-# Good practice we look at: run as a non-root USER, add a HEALTHCHECK (e.g. a GET /health route), keep the
-# image small, keep a .dockerignore.
-#
-# Keep the file here at the repo root (or in code/). Check it any time:
-# Actions tab -> Submission self-check -> Run workflow.
+# SmartInvoice AI (UC05 / Team 22)
+# Builds with NO internet: Python wheels (code/wheels) and the Tesseract OCR packages (code/debs) are in the repo.
+# Base image pinned by digest so the vendored Debian 12 packages always match it.
+FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app/code \
+    APP_PORT=8080 \
+    SMARTINVOICE_DB_PATH=/app/data/smartinvoice.db \
+    SMARTINVOICE_LLM_MODE=offline
+
+WORKDIR /app
+
+# OCR engine for scanned PDFs, installed offline. If it ever fails, the app still runs and routes
+# scanned documents to Need Review ("OCR unavailable") instead of guessing.
+COPY code/debs /tmp/debs
+RUN (dpkg -i /tmp/debs/*.deb >/dev/null 2>&1 && tesseract --version 2>&1 | head -n 1) \
+      || echo "WARNING: tesseract not installed; scanned PDFs will be sent to human review"; \
+    rm -rf /tmp/debs
+
+COPY code/requirements.txt code/requirements.txt
+COPY code/wheels /tmp/wheels
+RUN pip install --no-cache-dir --no-index --find-links=/tmp/wheels -r code/requirements.txt && rm -rf /tmp/wheels
+
+COPY pytest.ini pytest.ini
+COPY code/src code/src
+COPY code/test code/test
+COPY ["docs/Data and FAQs/", "docs/Data and FAQs/"]
+
+RUN useradd --create-home --uid 10001 appuser && mkdir -p /app/data && chown -R appuser /app
+USER appuser
+
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:%s/health' % os.environ.get('APP_PORT','8080'), timeout=4)" || exit 1
+
+CMD ["sh", "-c", "exec uvicorn src.api:app --host 0.0.0.0 --port ${APP_PORT:-8080} --workers ${SMARTINVOICE_API_WORKERS:-2}"]

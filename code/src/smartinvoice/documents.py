@@ -94,15 +94,19 @@ def _ocr(image, page_number):
             box = token.BoundingBox(RIL.WORD)
             if value and box:
                 words.append((box, value, token.Confidence(RIL.WORD)))
-    # Recombine OCR tokens by their visual baseline across table columns.
+    return visual_lines(words, page_number, gray.width, gray.height)
+
+
+def visual_lines(words, page_number, width, height):
+    """Recombine OCR tokens by their visual baseline across table columns."""
     rows = []
     for box, value, confidence in sorted(words, key=lambda token: (token[0][1] + token[0][3]) / 2):
         center = (box[1] + box[3]) / 2
-        height = box[3] - box[1]
-        if rows and abs(center - rows[-1][0]) <= max(6, min(height, rows[-1][1]) * 0.72):
+        word_height = box[3] - box[1]
+        if rows and abs(center - rows[-1][0]) <= max(6, min(word_height, rows[-1][1]) * 0.72):
             rows[-1][2].append((box, value, confidence))
         else:
-            rows.append((center, height, [(box, value, confidence)]))
+            rows.append((center, word_height, [(box, value, confidence)]))
     result = []
     for index, (_, _, tokens) in enumerate(rows, 1):
         tokens.sort(key=lambda token: token[0][0])
@@ -115,15 +119,15 @@ def _ocr(image, page_number):
             spans.append((len(text), len(text) + len(word), score / 100))
             text += word
         bounds = (
-            min(b[0] for b in boxes) / gray.width, min(b[1] for b in boxes) / gray.height,
-            max(b[2] for b in boxes) / gray.width, max(b[3] for b in boxes) / gray.height,
+            min(b[0] for b in boxes) / width, min(b[1] for b in boxes) / height,
+            max(b[2] for b in boxes) / width, max(b[3] for b in boxes) / height,
         )
         confidence = round(sum(t[2] for t in tokens) / len(tokens) / 100, 3)
         result.append(Line(text, page_number, index, confidence, tuple(round(x, 4) for x in bounds), tuple(spans)))
     return result
 
 
-def read_document(data):
+def read_document(data, handwriting_reader=None):
     digest = sha256(data).hexdigest()
     lines, methods = [], []
     if len(data) > MAX_BYTES:
@@ -133,6 +137,8 @@ def read_document(data):
             reader = PdfReader(BytesIO(data))
             if reader.is_encrypted or len(reader.pages) > 12:
                 return Document(digest, lines, methods, "Encrypted PDFs and PDFs over 12 pages require review.")
+            if handwriting_reader:
+                return handwriting_reader(data, digest, len(reader.pages))
             for number, page in enumerate(reader.pages, 1):
                 text = page.extract_text(extraction_mode="layout") or ""
                 if len(re.sub(r"\s", "", text)) >= 70:
@@ -153,6 +159,9 @@ def read_document(data):
             with Image.open(BytesIO(data), formats=["PNG", "JPEG", "TIFF", "WEBP"]) as picture:
                 if picture.width * picture.height > MAX_PIXELS or getattr(picture, "n_frames", 1) != 1:
                     return Document(digest, lines, methods, "Image exceeds the pixel limit or has multiple frames.")
+                if handwriting_reader:
+                    picture.verify()
+                    return handwriting_reader(data, digest, 1)
                 methods.append("Tesseract OCR")
                 lines.extend(_ocr(ImageOps.exif_transpose(picture), 1))
     except (PdfReadError, ValueError, OSError, RuntimeError, Image.DecompressionBombError):

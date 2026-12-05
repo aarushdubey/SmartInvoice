@@ -12,7 +12,8 @@ import uuid
 
 from .documents import ROOT, read_document, redact
 from .extract import extract, value
-from .intake import IntakeRejected, inspect_invoice, pipeline_status, validate_invoice_type
+from .intake import (WORK_ORDER, IntakeRejected, inspect_invoice, inspect_work_order,
+                     pipeline_status, validate_invoice_type)
 from .rules import AUTH, REFERENCE, validate
 
 SOURCE = ROOT / "docs/Data and FAQs"
@@ -79,6 +80,8 @@ class Store:
                 CREATE INDEX IF NOT EXISTS audit_by_case ON events(case_id, seq);
                 CREATE TABLE IF NOT EXISTS rejected_uploads(
                     ts TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, reason TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS uploaded_work_orders(
+                    id TEXT PRIMARY KEY, content TEXT NOT NULL);
             """)
 
     @contextmanager
@@ -154,10 +157,11 @@ class Store:
         return {"reviews": reviews, "offlineFallbacks": fallbacks, "providers": providers}
 
     def reset(self):
-        # Demo reset: clear every case, audit event, mock email and mock SAP receipt.
         with self.connection(write=True) as conn:
-            for table in ("cases", "events", "receipts", "mailbox"):
-                conn.execute("DELETE FROM " + table)
+            demo_cases = "SELECT id FROM cases WHERE json_extract(content, '$.intake') IS NOT 'manual'"
+            for table in ("events", "receipts", "mailbox"):
+                conn.execute(f"DELETE FROM {table} WHERE case_id IN ({demo_cases})")
+            conn.execute(f"DELETE FROM cases WHERE id IN ({demo_cases})")
 
     def cases(self):
         with self.connection() as conn:
@@ -169,7 +173,7 @@ class Store:
                                                   "linkedWorkOrder", "confidence", "rationale")},
                  "humanActions": human.get(case["id"], 0),
                  "pipelineStatus": pipeline_status(case, validate_invoice_type(case["invoice"]))}
-                for row in conn.execute("SELECT content FROM cases ORDER BY created DESC, rowid DESC LIMIT 250")
+                for row in conn.execute("SELECT content FROM cases ORDER BY created DESC, rowid DESC")
                 for case in [json.loads(row["content"])]
             ]
 
@@ -182,6 +186,35 @@ class Store:
     def rejected_upload_count(self):
         with self.connection() as conn:
             return conn.execute("SELECT COUNT(*) FROM rejected_uploads").fetchone()[0]
+
+    def uploaded_work_order_ids(self):
+        with self.connection() as conn:
+            return [row["id"] for row in conn.execute("SELECT id FROM uploaded_work_orders ORDER BY id")]
+
+    def _uploaded_work_order(self, conn, reference):
+        row = conn.execute("SELECT content FROM uploaded_work_orders WHERE id=?", (reference,)).fetchone()
+        return json.loads(row["content"]) if row else EMPTY_WO
+
+    def register_work_order(self, data, reader=read_document):
+        record = extract(inspect_work_order(data, reader), invoice=False)
+        field = record["fields"].get("workOrderNumber", {})
+        reference = field.get("value")
+        if len(record["references"]) != 1 or field.get("confidence", 0) < REFERENCE["approval"]["minimumConfidence"]:
+            raise IntakeRejected(WORK_ORDER, "The work order needs one clearly readable reference. Check the scan and retry.")
+        with self.connection(write=True) as conn:
+            existing = self._uploaded_work_order(conn, reference)
+            if existing != EMPTY_WO:
+                if existing["digest"] != record["digest"]:
+                    raise CaseConflict(f"A different file is already registered for {reference}. Verify the work order before validating its invoices.")
+                return {"workOrder": reference, "registered": False}
+            conn.execute("INSERT INTO uploaded_work_orders VALUES(?,?)", (reference, as_json(record)))
+        return {"workOrder": reference, "registered": True}
+
+    def manual_cases(self):
+        with self.connection() as conn:
+            return [json.loads(row["content"]) for row in conn.execute(
+                "SELECT content FROM cases WHERE json_extract(content, '$.intake') = 'manual' "
+                "AND json_extract(content, '$.status') != 'Superseded' ORDER BY created, rowid")]
 
     def _previous(self, conn, supersedes):
         result = []
@@ -251,9 +284,10 @@ class Store:
         with self.connection(write=True) as conn:
             return self._sap(conn, self._get(conn, case_id))
 
-    def process(self, data, expected_wo=None, correction=None, reviewer=None, review_note=None, attachments=()):
+    def process(self, data, expected_wo=None, correction=None, reviewer=None, review_note=None, attachments=(),
+                *, manual=False, reader=None):
         try:
-            document = inspect_invoice(data, read_document)
+            document = inspect_invoice(data, reader or read_document, manual)
         except IntakeRejected as exc:
             with self.connection(write=True) as conn:
                 conn.execute("INSERT INTO rejected_uploads(ts,sha256,size,reason) VALUES(?,?,?,?)",
@@ -262,15 +296,20 @@ class Store:
         invoice = extract(document)
         supporting = [{"type": "supportingDocument", "sha256": sha256(file).hexdigest()} for file in attachments]
         reference = expected_wo or value(invoice, "workOrderNumber")
-        work_order = work_order_record(reference) if reference in FIXTURES else EMPTY_WO
+        work_order = work_order_record(reference) if not manual and reference in FIXTURES else EMPTY_WO
         case_id = "CASE-" + uuid.uuid4().hex[:12].upper()
         with self.connection(write=True) as conn:
+            if manual:
+                work_order = self._uploaded_work_order(conn, reference)
             original = None
             if correction:
                 original = self._get(conn, correction)
+                if manual != (original.get("intake") == "manual"):
+                    raise CaseConflict("Submit the correction through the original intake workflow.")
                 if original["status"] not in ("Review queued", "Correction requested"):
                     raise CaseConflict("Only an open review case can receive corrected evidence.")
-                if original["invoice"]["digest"] == invoice["digest"]:
+                newly_linked = manual and original["workOrder"].get("issue") and not work_order.get("issue")
+                if original["invoice"]["digest"] == invoice["digest"] and not newly_linked:
                     raise CaseConflict("Submit a revised invoice with new evidence.")
                 original_wo = original["linkedWorkOrder"]
                 if original_wo and reference != original_wo:
@@ -281,6 +320,8 @@ class Store:
                     "referenceData": {k: REFERENCE[k] for k in ("provenance", "supplier", "contract", "approval")},
                     "status": "SAP submitted" if decision["classification"] == AUTH else "Review queued",
                     "mail": None, "receipt": None, "supersedes": correction}
+            if manual:
+                case["intake"] = "manual"
             self.event(conn, case_id, "received", {"sha256": invoice["digest"], "methods": invoice["methods"],
                                                   "supportingAttachments": supporting})
             if original:

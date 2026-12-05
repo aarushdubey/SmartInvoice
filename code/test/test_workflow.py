@@ -29,6 +29,10 @@ def fake_invoice(*, notes="Maintained 5 SD boxes and replaced 2 dual-custody loc
              f"SD box maintenance    5    {chr(36)}{rate}     {chr(36)}{subtotal}",
              "Dual-custody lock replacement    2    $120.00     $240.00", f"Total    {chr(36)}{amount}",
              "SERVICE RECORD", "Field ticket: FT-101-A", tax, extra]
+    return pdf_with_lines(lines)
+
+
+def pdf_with_lines(lines):
     writer = PdfWriter()
     page = writer.add_blank_page(612, 792)
     font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),

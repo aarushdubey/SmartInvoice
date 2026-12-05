@@ -13,9 +13,10 @@ import logging
 import os
 
 from .agent import review_case
-from .documents import MAX_BYTES, ROOT, redact
+from .documents import MAX_BYTES, ROOT, read_document, redact
 from .export import outcome_archive, outcome_workbook, write_batch
 from .extract import value
+from .handwriting import HandwritingError, handwriting_configured, read_handwriting
 from .intake import IntakeRejected
 from .rules import REFERENCE
 from .service import CaseConflict, FIXTURES, Store, as_json, fixture_data, run_batch, synthetic_invoice_digests, work_order_record
@@ -26,6 +27,13 @@ MAX_ATTACHMENTS = 3
 MIMES = {"index.html": "text/html; charset=utf-8", "style.css": "text/css; charset=utf-8",
          "app.js": "text/javascript; charset=utf-8", "openapi.json": "application/json"}
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def result_rows(cases):
+    return [{"workOrder": case["linkedWorkOrder"], "description": value(case["workOrder"], "description", ""),
+             "completionNotes": value(case["invoice"], "completionNotes", ""),
+             "classification": case["classification"], "rationale": case["rationale"],
+             "payment": case["receipt"]["payload"] if case.get("receipt") else None} for case in cases]
 
 SCENARIOS = [
     {"id": "success", "name": "Straight-through approval", "detail": "Matching scope, rates and tax", "wo": "WO-101-A"},
@@ -142,6 +150,14 @@ def create_server(host, port, store):
             finally:
                 intake.release()
 
+        def manual_reader(self, query):
+            mode = query.get("ocr", ["local"])[0]
+            if mode == "local":
+                return read_document
+            if mode != "handwriting" or not handwriting_configured():
+                raise APIError(422, "Select local OCR or configure Azure handwriting OCR.")
+            return lambda data: read_document(data, handwriting_reader=read_handwriting)
+
         def do_GET(self):
             self.dispatch()
 
@@ -168,6 +184,8 @@ def create_server(host, port, store):
                 self.send_json({"error": exc.message}, exc.status)
             except IntakeRejected as exc:
                 self.send_json({"error": str(exc), "code": "WRONG_FILE", "documentType": exc.document_type}, 400)
+            except HandwritingError as exc:
+                self.send_json({"error": str(exc)}, 502)
             except KeyError:
                 self.send_json({"error": "Resource was not found."}, HTTPStatus.NOT_FOUND)
             except CaseConflict as exc:
@@ -197,6 +215,14 @@ def create_server(host, port, store):
                 self.send_json({"rejectedUploads": store.rejected_upload_count()})
             elif path == "/api/work-orders":
                 self.send_json(list(FIXTURES))
+            elif path == "/api/intake/work-orders":
+                self.send_json({"workOrders": store.uploaded_work_order_ids(), "handwritingOCR": handwriting_configured()})
+            elif path == "/api/intake/results.json":
+                self.send_json(result_rows(store.manual_cases()))
+            elif path == "/api/intake/outcome.xlsx":
+                self.send_data(200, outcome_workbook(store.manual_cases()), XLSX, "uploaded-invoices.xlsx")
+            elif path == "/api/intake/outcome.zip":
+                self.send_data(200, outcome_archive(store.manual_cases()), "application/zip", "uploaded-invoices.zip")
             elif path.startswith("/api/cases/"):
                 self.send_json(store.case(path.split("/")[3]))
             elif path.startswith("/mock/work-orders/"):
@@ -213,13 +239,7 @@ def create_server(host, port, store):
                 self.send_json(store.mock_list("receipts"))
             elif path == "/api/batch/results.json":
                 if "rows" not in batch_cache:
-                    batch_cache["rows"] = [
-                        {"workOrder": c["linkedWorkOrder"],
-                         "description": value(c["workOrder"], "description", ""),
-                         "completionNotes": value(c["invoice"], "completionNotes", ""),
-                         "classification": c["classification"], "rationale": c["rationale"],
-                         "payment": c["receipt"]["payload"] if c.get("receipt") else None}
-                        for c in self.run_intake(run_batch)]
+                    batch_cache["rows"] = result_rows(self.run_intake(run_batch))
                 self.send_json(batch_cache["rows"])
             elif path == "/api/batch/outcome.xlsx":
                 cases = self.run_intake(run_batch)
@@ -236,18 +256,25 @@ def create_server(host, port, store):
                 raise KeyError(path)
 
         def post(self, path, query):
-            if path == "/api/invoices":
+            if path == "/api/intake/work-orders":
+                content = self.read_body("application/octet-stream", MAX_BYTES)
+                reader = self.manual_reader(query)
+                result = self.run_intake(lambda: store.register_work_order(content, reader))
+                self.send_json(result, 201 if result["registered"] else 200)
+            elif path in ("/api/invoices", "/api/intake/invoices"):
+                manual = path == "/api/intake/invoices"
+                reader = self.manual_reader(query) if manual else None
                 content, attachments = self.read_invoice()
                 expected = query.get("workOrder", [None])[0]
                 correction = query.get("correction", [None])[0]
                 reviewer, note = None, None
-                if expected and expected not in FIXTURES:
+                if expected and not manual and expected not in FIXTURES:
                     raise APIError(422, "Select a known work order.")
                 if correction:
                     reviewer = required_text(unquote(self.headers.get("X-Reviewer", "")), "Reviewer", 80)
                     note = required_text(unquote(self.headers.get("X-Review-Note", "")), "Review note", 500)
                 self.send_json(self.run_intake(lambda: store.process(content, expected, correction, reviewer, note,
-                                                                    attachments)), 201)
+                                                                    attachments, manual=manual, reader=reader)), 201)
             elif path.startswith("/api/demo/"):
                 name = path.rsplit("/", 1)[1]
                 scene = next((s for s in SCENARIOS if s["id"] == name), None)

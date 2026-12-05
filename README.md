@@ -34,7 +34,7 @@ The built-in checks always enforce typed input projection and strict output vali
 
 ## Architecture
 
-The browser submits a file to a local Python service. The service prefers PDF text and uses Tesseract's English LSTM model on raster pages, then normalises the extracted amounts, service descriptions and quantities. The workflow retrieves trusted work orders from the supplied ZIP and transparent companion fixtures for supplier, rate card, contacts, accounting and approvals. SQLite records validation, reviewer actions, mock mail and idempotent SAP receipts in transactions. The batch runner populates a copy of the supplied Excel template and generates payment files.
+The browser submits files to a local Python service. The service prefers PDF text and uses Tesseract's English LSTM model on raster pages by default, then normalises the extracted amounts, service descriptions and quantities. Manual invoices use the uploaded work-order register. Demo invoices use the supplied ZIP. Both use the companion fixtures for supplier, rate card, contacts, accounting and approvals. SQLite records validation, reviewer actions, mock mail and idempotent SAP receipts in transactions. Exports populate a copy of the supplied Excel template and generate payment files.
 
 - [Architecture diagrams, trust boundaries and code map](artifacts/arch/architecture.md)
 - [Mock API contract and examples](artifacts/arch/API.md)
@@ -58,6 +58,26 @@ py -3.11 -c "import struct; print(struct.calcsize('P') * 8)"
 ~~~
 
 The Python check should print `64`. If your installation makes Python 3.11 available as `python.exe`, use the same check with `python` in place of `py -3.11`.
+
+### Upload your own synthetic files
+
+1. In **Manual uploads**, select your work-order PDFs or images and click **Register work orders**. Review the per-file results before submitting the corresponding invoices. Registering the same file again is safe. A different file with the same work-order number produces a conflict and the original registration stays in place.
+2. Select your invoice files and click **Validate invoices**. The app submits files one at a time and continues after per-file errors. It matches the work-order number read from the invoice against your uploads. A missing match goes to **Need Review**. If you register the missing order later, re-submit the invoice through that case’s **Submit corrected evidence** form.
+3. Open **Upload results** for the four report classifications, Excel download, or ZIP with payment JSON. The report includes current manual invoice cases from this workspace. Only **Authorised** cases receive mock payment requests. **Reset demo** preserves manual registrations and cases.
+
+You can select more than 20 files. The 12 MiB limit applies per file, or to the invoice and its supporting files together. Select a single invoice to attach up to three supporting files. PDFs are limited to 12 pages, and primary images can be PNG, JPEG or single-page TIFF. The bundled supplier, contract, rate card and approval rules still govern the decision.
+
+### Handwritten scans
+
+Local OCR is the default. To read handwritten synthetic images or PDFs, configure an Azure Document Intelligence resource and select **Handwriting OCR · Azure** in the upload panel. This mode sends the complete selected work order or invoice to Azure. OCR text, confidence and source locations feed the same validation rules. If Azure cannot read a file, its error appears in the upload results. [Azure Document Intelligence Read OCR](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-read)
+
+Set these variables in the PowerShell window that starts SmartInvoice. Use your resource endpoint and enter the key at the masked prompt.
+
+~~~powershell
+$env:SMARTINVOICE_AZURE_OCR_ENDPOINT = 'https://YOUR-RESOURCE.cognitiveservices.azure.com'
+$env:SMARTINVOICE_AZURE_OCR_KEY = ([pscredential]::new('azure', (Read-Host 'Paste Azure OCR key' -AsSecureString))).GetNetworkCredential().Password
+.\Start-SmartInvoice.cmd start
+~~~
 
 ### Groq API key on Windows
 

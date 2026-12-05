@@ -88,7 +88,7 @@ def validate(invoice, order, expected_wo, previous):
           issue or ("Missing " + ", ".join(missing) + "." if missing else "Mandatory invoice fields are present."),
           [(invoice, k) for k in field_names], owner="vendor")
 
-    injection = invoice["injection"]
+    injection = invoice["injection"] or order.get("injection", False)
     check("document_instructions", "REVIEW" if injection else "PASS",
           "Document text contains an instruction-like phrase. Review the original document."
           if injection else "Document content was handled as evidence. Application policy controlled every action.")
@@ -237,7 +237,7 @@ def validate(invoice, order, expected_wo, previous):
           f"Lowest available critical-field confidence {confidence:.0%}; policy threshold {threshold:.0%}.", low)
 
     failed = [entry for entry in checks if entry["status"] != "PASS"]
-    mandatory_hold = issue or injection or duplicate or bank_change
+    mandatory_hold = issue or injection or duplicate or bank_change or (order.get("issue") and not wrong_link and not conflicting_links)
     priority = next((x for x in failed if x["code"] == "completed_scope" and x["classification"] == UNDONE), None)
     priority = priority or next((x for x in failed if x["classification"] == DISPUTE), None)
     reliable_mismatch = priority and all(ev["confidence"] >= threshold for ev in priority["evidence"])

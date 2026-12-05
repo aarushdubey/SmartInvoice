@@ -188,6 +188,73 @@
         }
       }
     },
+    "/api/intake/work-orders": {
+      "get": {
+        "summary": "List registered work-order references and handwriting OCR availability",
+        "responses": {"200": {"description": "Object containing workOrders and handwritingOCR"}}
+      },
+      "post": {
+        "summary": "Register one synthetic work order by its extracted reference",
+        "parameters": [{"$ref": "#/components/parameters/OcrMode"}],
+        "requestBody": {"$ref": "#/components/requestBodies/DocumentFile"},
+        "responses": {
+          "200": {"description": "This exact file was already registered"},
+          "201": {"description": "Work order registered"},
+          "400": {"description": "Wrong document type or unreadable work-order reference"},
+          "409": {"description": "A different file already has this reference"},
+          "502": {"description": "Handwriting OCR failed"}
+        }
+      }
+    },
+    "/api/intake/invoices": {
+      "post": {
+        "summary": "Validate one invoice using registered work orders",
+        "description": "Repeat the request for each file in a batch. Multipart requests accept one invoice and up to three attachment fields with a combined 12 MiB limit. Corrections require X-Reviewer and X-Review-Note headers.",
+        "parameters": [
+          {"$ref": "#/components/parameters/OcrMode"},
+          {"name": "workOrder", "in": "query", "schema": {"type": "string"}},
+          {"name": "correction", "in": "query", "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {"schema": {"type": "string", "format": "binary"}},
+            "multipart/form-data": {
+              "schema": {
+                "type": "object", "required": ["invoice"],
+                "properties": {
+                  "invoice": {"type": "string", "format": "binary"},
+                  "attachment": {"type": "array", "maxItems": 3, "items": {"type": "string", "format": "binary"}}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {"description": "Processed invoice case with classification and validation evidence"},
+          "400": {"description": "Wrong document type or malformed upload"},
+          "502": {"description": "Handwriting OCR failed"}
+        }
+      }
+    },
+    "/api/intake/results.json": {
+      "get": {
+        "summary": "List current manual invoice outcomes",
+        "responses": {"200": {"description": "Outcome rows with rationale and payment payload where applicable"}}
+      }
+    },
+    "/api/intake/outcome.xlsx": {
+      "get": {
+        "summary": "Download manual invoice outcomes as Excel",
+        "responses": {"200": {"description": "Outcome workbook"}}
+      }
+    },
+    "/api/intake/outcome.zip": {
+      "get": {
+        "summary": "Download manual invoice outcomes and payment requests",
+        "responses": {"200": {"description": "ZIP containing the workbook and authorised payment JSON files"}}
+      }
+    },
     "/api/intake/stats": {
       "get": {
         "summary": "Count rejected primary uploads",
@@ -395,6 +462,22 @@
             "description": "Unexpected payload fields"
           }
         }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "OcrMode": {
+        "name": "ocr", "in": "query",
+        "description": "Handwriting mode sends the synthetic document to the configured Azure endpoint",
+        "schema": {"type": "string", "enum": ["local", "handwriting"], "default": "local"}
+      }
+    },
+    "requestBodies": {
+      "DocumentFile": {
+        "required": true,
+        "description": "PDF, PNG, JPEG or single-page TIFF up to 12 MiB",
+        "content": {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
       }
     }
   }

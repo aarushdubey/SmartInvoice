@@ -16,6 +16,8 @@ const checkNames = {
 let rows = [];
 let selected = null;
 let rejectedUploads = "—";
+let queuePage = 0;
+const casesPerPage = 50;
 
 function element(tag, content, cls) {
   const node = document.createElement(tag);
@@ -79,7 +81,9 @@ function updateQueue() {
     return;
   }
   const {node, body} = table(["Invoice", "Work order", "Classification", "Status", "Pipeline status", "Confidence"]);
-  for (const data of visible) {
+  const pages = Math.ceil(visible.length / casesPerPage);
+  queuePage = Math.min(queuePage, pages - 1);
+  for (const data of visible.slice(queuePage * casesPerPage, (queuePage + 1) * casesPerPage)) {
     const row = body.insertRow();
     row.classList.toggle("selected", data.id === selected);
     const item = element("button", data.invoiceNumber || data.id, "link-button");
@@ -93,6 +97,17 @@ function updateQueue() {
     row.insertCell().textContent = percent(data.confidence);
   }
   $("queue").replaceChildren(node);
+  if (pages > 1) {
+    const pagination = element("div", null, "section-top");
+    const previous = element("button", "Previous", "button secondary");
+    const next = element("button", "Next", "button secondary");
+    previous.disabled = queuePage === 0;
+    next.disabled = queuePage === pages - 1;
+    previous.addEventListener("click", () => { queuePage--; updateQueue(); });
+    next.addEventListener("click", () => { queuePage++; updateQueue(); });
+    pagination.append(previous, element("span", `Page ${queuePage + 1} of ${pages}`), next);
+    $("queue").append(pagination);
+  }
 }
 
 function sourceList(entries) {
@@ -197,7 +212,9 @@ function reviewPanel(data) {
     const fields = new FormData(correction);
     const query = new URLSearchParams({correction:data.id});
     if (data.linkedWorkOrder) query.set("workOrder", data.linkedWorkOrder);
-    run(send, "Revalidating corrected evidence…", () => api("/api/invoices?" + query, {
+    if (data.intake === "manual") query.set("ocr", $("ocr-mode").value);
+    const endpoint = data.intake === "manual" ? "/api/intake/invoices?" : "/api/invoices?";
+    run(send, "Revalidating corrected evidence…", () => api(endpoint + query, {
       method:"POST", body:file.files[0], headers:{"Content-Type":"application/octet-stream",
         "X-Reviewer":encodeURIComponent(fields.get("reviewer")), "X-Review-Note":encodeURIComponent(fields.get("note"))}
     }));
@@ -336,6 +353,7 @@ async function run(button, working, operation) {
     const data = await operation();
     rows = await api("/api/cases");
     $("filter").value = "";
+    queuePage = 0;
     selected = data.id;
     updateQueue();
     renderCase(data);
@@ -363,31 +381,84 @@ async function refreshRejectedUploads() {
   updateQueue();
 }
 
-$("filter").addEventListener("change", updateQueue);
-$("file").addEventListener("change", () => { $("filename").textContent = $("file").files[0]?.name || "Choose invoice"; });
+$("filter").addEventListener("change", () => { queuePage = 0; updateQueue(); });
+
+function showWorkOrders({workOrders, handwritingOCR}) {
+  $("registered-orders").textContent = `${workOrders.length} work order${workOrders.length === 1 ? "" : "s"} registered`;
+  $("ocr-mode").options[1].disabled = !handwritingOCR;
+  if (handwritingOCR) $("ocr-hint").textContent = "Handwriting mode sends the selected synthetic files to Azure for OCR.";
+}
+
+async function uploadFiles(files, endpoint, form, attachments = []) {
+  const controls = document.querySelectorAll(".intake input, .intake button, #ocr-mode, #reset-demo");
+  const disabled = Array.from(controls, control => control.disabled);
+  controls.forEach(control => control.disabled = true);
+  $("wrong-file").hidden = true;
+  $("upload-log").hidden = false;
+  $("upload-log").open = true;
+  $("upload-items").replaceChildren();
+  const url = endpoint + "?" + new URLSearchParams({ocr:$("ocr-mode").value});
+  let succeeded = 0, latestCase;
+  try {
+    for (const [index, file] of files.entries()) {
+      status(`Processing file ${index + 1} of ${files.length} · ${file.name}`);
+      try {
+        const size = file.size + attachments.reduce((sum, item) => sum + item.size, 0);
+        if (size > 12 * 1024 * 1024) throw new Error("The file and its supporting documents exceed 12 MiB.");
+        const options = {method:"POST", body:file, headers:{"Content-Type":"application/octet-stream"}};
+        if (attachments.length) {
+          options.body = new FormData();
+          options.body.append("invoice", file);
+          for (const attachment of attachments) options.body.append("attachment", attachment);
+          delete options.headers;
+        }
+        const result = await api(url, options);
+        succeeded++;
+        if (result.id) latestCase = result;
+        const summary = result.id ? result.classification : `${result.workOrder} · ${result.registered ? "Registered" : "Already registered"}`;
+        $("upload-items").append(element("li", `${file.name} · ${summary}`));
+      } catch (error) {
+        $("upload-items").append(element("li", `${file.name} · ${error.message}`, "error"));
+      }
+    }
+    form.reset();
+    if (latestCase) {
+      rows = await api("/api/cases");
+      $("filter").value = "";
+      queuePage = 0;
+      selected = latestCase.id;
+      renderCase(latestCase);
+      closeView();
+    }
+    showWorkOrders(await api("/api/intake/work-orders"));
+    await refreshRejectedUploads();
+    status(`${succeeded} of ${files.length} files processed. ${files.length - succeeded} failed.`, succeeded !== files.length);
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    controls.forEach((control, index) => control.disabled = disabled[index]);
+  }
+}
+
+$("work-order-upload").addEventListener("submit", event => {
+  event.preventDefault();
+  uploadFiles(Array.from($("work-order-files").files), "/api/intake/work-orders", event.currentTarget);
+});
 $("upload").addEventListener("submit", event => {
   event.preventDefault();
-  const file = $("file").files[0], box = $("work-order");
-  if (!file) return;
+  const files = Array.from($("file").files);
   const attachments = Array.from($("attachments").files);
-  if (attachments.length > 3) return status("Choose up to three supporting files.", true);
-  if (file.size + attachments.reduce((sum, attachment) => sum + attachment.size, 0) > 12 * 1024 * 1024) {
-    return status("Choose documents within the combined 12 MiB limit.", true);
+  if (attachments.length && (files.length !== 1 || attachments.length > 3)) {
+    return status("Choose one invoice to add up to three supporting files.", true);
   }
-  const body = new FormData();
-  body.append("invoice", file);
-  for (const attachment of attachments) body.append("attachment", attachment);
-  const query = box.value ? "?workOrder=" + encodeURIComponent(box.value) : "";
-  run(event.submitter,"Reading invoice and running checks…", () => api("/api/invoices" + query, {
-    method:"POST", body
-  }));
+  uploadFiles(files, "/api/intake/invoices", event.currentTarget, attachments);
 });
 
-Promise.all([api("/api/cases"), api("/api/scenarios"), api("/api/work-orders")]).then(([cases, scenes, orders]) => {
+Promise.all([api("/api/cases"), api("/api/scenarios"), api("/api/intake/work-orders")]).then(([cases, scenes, orders]) => {
   rows = cases;
   updateQueue();
   refreshRejectedUploads();
-  for (const id of orders) $("work-order").append(new Option(id, id));
+  showWorkOrders(orders);
   for (const scene of scenes) {
     const button = element("button", null, "scenario");
     button.type = "button";
@@ -492,13 +563,13 @@ function jsonDetails(label, value) {
 
 const views = {
   results: {
-    wait: "Processing all 20 pairs… (can take a minute the first time)",
-    load: () => api("/api/batch/results.json"),
+    wait: "Loading upload results…",
+    load: () => api("/api/intake/results.json"),
     render(data) {
       const box = element("div"), top = element("div", null, "section-top");
-      top.append(element("h2", "Batch results: " + data.length + " work-order / invoice pairs"));
+      top.append(element("h2", "Upload results · " + data.length + " invoice cases"));
       const links = element("div");
-      for (const [label, href] of [["Download Excel", "/api/batch/outcome.xlsx"], ["Download Excel + payment JSONs", "/api/batch/outcome.zip"]]) {
+      for (const [label, href] of [["Download Excel", "/api/intake/outcome.xlsx"], ["Download Excel + payment JSONs", "/api/intake/outcome.zip"]]) {
         const a = element("a", label, "rerun"); a.href = href; a.style.marginLeft = "14px"; links.append(a);
       }
       top.append(links);
@@ -559,12 +630,12 @@ document.querySelectorAll("[data-view]").forEach(button => button.addEventListen
 
 /* ---------- Reset demo ---------- */
 $("reset-demo").addEventListener("click", async () => {
-  if (!window.confirm("Clear all cases, mock emails, SAP receipts and audit events?")) return;
+  if (!window.confirm("Clear demo cases and their mock emails, SAP receipts and audit events?")) return;
   const button = $("reset-demo");
   button.disabled = true;
   try {
     await api("/api/reset", {method:"POST"});
-    rows = []; selected = null;
+    rows = await api("/api/cases"); selected = null; queuePage = 0;
     $("filter").value = "";
     $("case").hidden = true; $("case").replaceChildren();
     closeView();

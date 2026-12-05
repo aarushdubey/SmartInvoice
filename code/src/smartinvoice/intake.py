@@ -29,6 +29,11 @@ INVOICE_MARKER = re.compile(r"\b(?:invoice|INV-\d+)\b", re.I)
 WORK_ORDER_MARKER = re.compile(
     r"\b(?:work[ -]+order|work description|authorized service scope|corrigo|WO-\d+)\b", re.I
 )
+WORK_ORDER_HEADING = re.compile(
+    r"^\s*(?:(?:corrigo\s+)?work[ -]+order\s*(?:$|[:#]|WO-)|work description\b|authori[sz]ed service scope\b)",
+    re.I | re.M,
+)
+INVOICE_HEADING = re.compile(r"^\s*(?:(?:service|tax|commercial)\s+)?invoice\s*(?:$|[:#]|INV-)", re.I | re.M)
 WORD = re.compile(r"[^\W_]+(?:[-'][^\W_]+)*")
 
 
@@ -36,6 +41,19 @@ class IntakeRejected(ValueError):
     def __init__(self, document_type, message):
         super().__init__(message)
         self.document_type = document_type
+
+
+def inspect_work_order(data, read_document):
+    if file_type(data) is None:
+        raise IntakeRejected("UNSUPPORTED", "Unsupported work-order file type.")
+    document = read_document(data)
+    if document.issue:
+        raise IntakeRejected(OTHER, document.issue)
+    text = "\n".join(line.text for line in document.lines)
+    category = classify_document(text)
+    if category != WORK_ORDER or not WORK_ORDER_HEADING.search(text) or INVOICE_HEADING.search(text):
+        raise IntakeRejected(category, "Upload a work order with a readable work-order heading and reference.")
+    return document
 
 
 def single_page_tiff(data):
@@ -79,18 +97,22 @@ def classify_document(text):
     return OTHER
 
 
-def inspect_invoice(data, read_document):
+def inspect_invoice(data, read_document, manual=False):
     """Reuse the existing text/OCR result for field extraction after intake."""
     kind = file_type(data)
     if kind is None:
         raise IntakeRejected("UNSUPPORTED", "unsupported file type")
     document = read_document(data)
     text = "\n".join(line.text for line in document.lines)
-    words = len(WORD.findall(text))
-    # Short readable scans and unreadable PDFs still go through the existing review path.
-    if (kind == "PDF" or words) and words < 15:
-        return document
     category = classify_document(text)
+    words = len(WORD.findall(text))
+    if manual and (document.issue or (category != INVOICE and INVOICE_MARKER.search(text)
+                                     and not WORK_ORDER_HEADING.search(text))):
+        document.issue = document.issue or "The uploaded invoice's document type could not be verified."
+        return document
+    # Short readable scans and unreadable PDFs still go through the existing review path.
+    if not manual and (kind == "PDF" or words) and words < 15:
+        return document
     if category == WORK_ORDER:
         raise IntakeRejected(category, "This looks like a work order, not an invoice")
     if category != INVOICE:

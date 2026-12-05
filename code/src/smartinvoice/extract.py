@@ -1,4 +1,5 @@
 """Extract canonical fields and interpret maintenance scope with a local vocabulary."""
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import re
@@ -6,7 +7,7 @@ import re
 from .documents import INJECTION, redact
 
 ID = r"[A-Z0-9]+(?:[-_][A-Z0-9]+)+"
-WO_ID = r"WO\s*[-–—]\s*[A-Z0-9]+\s*[-–—]\s*[A-Z0-9]+"
+WO_ID = r"WO\s*[-–—]\s*[A-Z0-9]+(?:\s*[-–—]\s*[A-Z0-9]+)*"
 INV_ID = r"INV\s*[-–—]\s*[A-Z0-9]+(?:\s*[-–—]\s*[A-Z0-9]+)*"
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 DATE = r"\b(?:\d{4}-\d{2}-\d{2}|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4})\b"
@@ -57,12 +58,18 @@ def asset(text):
     return None
 
 
-def section(lines, start, end):
+def section(lines, start, end, *, inline=False):
     active = False
     result = []
     for line in lines:
-        if re.search(start, line.text, re.I):
+        heading = re.search(start, line.text, re.I)
+        if heading:
             active = True
+            if inline:
+                text = line.text[heading.end():].lstrip(" :–—-")
+                if text:
+                    evidence = line.selected(len(line.text) - len(text), len(line.text))
+                    result.append(replace(evidence, text=text, tokens=()))
         elif active:
             if re.search(end, line.text, re.I):
                 break
@@ -119,12 +126,13 @@ def extract(doc, invoice=True):
              r"\b((?:bank|banking|remittance|routing|account)\b.{0,35}\b(?:changed?|updated?|new)\b"
              r"|(?:new|updated?|changed?)\b.{0,25}\b(?:bank|banking|routing|remittance|beneficiary)\b)",
              lambda _: True)
-        text_lines = section(lines, r"^\s*COMPLETION\s+NOTES\b", r"^\s*(?:BILLING\s+DETAIL|SERVICE\s+RECORD)\b")
+        text_lines = section(lines, r"^\s*COMPLETION\s+NOTES\b", r"^\s*(?:BILLING\s+DETAIL|SERVICE\s+RECORD)\b",
+                             inline=True)
         text_key = "completionNotes"
         rows = section(lines, r"^\s*BILLING\s+DETAIL\b", r"^\s*SERVICE\s+RECORD\b")
     else:
         find("amount", rf"^\s*Authorized\s+estimate\s*:?\s*({MONEY})", money)
-        text_lines = section(lines, r"^\s*WORK\s+DESCRIPTION\b", r"^\s*AUTHORIZED\s+SERVICE\s+SCOPE\b")
+        text_lines = section(lines, r"^\s*WORK\s+DESCRIPTION\b", r"^\s*AUTHORIZED\s+SERVICE\s+SCOPE\b", inline=True)
         text_key = "description"
         rows = section(lines, r"^\s*AUTHORIZED\s+SERVICE\s+SCOPE\b", r"^\s*SITE\s+INSTRUCTIONS\b")
 

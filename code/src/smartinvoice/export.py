@@ -30,26 +30,17 @@ def outcome_workbook(cases):
         widths = (16, 40, 48, 19, 74, 75)
         for col, width in zip(root.find(S + "cols"), widths):
             col.set("width", str(width))
+        for row in list(sheet)[1:]:
+            sheet.remove(row)
         for row_number, case in enumerate(cases, 2):
-            row = sheet.find(f"{S}row[@r='{row_number}']")
-            if row is None:
-                row = ET.SubElement(sheet, S + "row", r=str(row_number))
-            row.set("ht", "48")
-            row.set("customHeight", "1")
+            row = ET.SubElement(sheet, S + "row", r=str(row_number), ht="48", customHeight="1")
             receipt = case.get("receipt")
             payment = as_json(receipt["payload"]) if receipt else ""
             values = (case["linkedWorkOrder"], value(case["workOrder"], "description", ""),
                       value(case["invoice"], "completionNotes", ""), case["classification"], case["rationale"], payment)
             for column, content in zip("ABCDEF", values):
-                address = f"{column}{row_number}"
-                cell = row.find(f"{S}c[@r='{address}']")
-                if cell is None:
-                    cell = ET.SubElement(row, S + "c", r=address, s="3" if row_number % 2 == 0 else "2")
-                if column == "D":
-                    cell.set("s", DECISION_STYLE[case["classification"]])
-                for child in list(cell):
-                    cell.remove(child)
-                cell.set("t", "inlineStr")
+                style = DECISION_STYLE[case["classification"]] if column == "D" else str(3 - row_number % 2)
+                cell = ET.SubElement(row, S + "c", r=f"{column}{row_number}", s=style, t="inlineStr")
                 ET.SubElement(ET.SubElement(cell, S + "is"), S + "t", {XML + "space": "preserve"}).text = content or ""
         root.find(S + "dimension").set("ref", f"A1:F{max(1, len(cases) + 1)}")
         ET.register_namespace("", S[1:-1])

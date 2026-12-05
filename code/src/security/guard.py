@@ -123,7 +123,7 @@ def detect_hidden_pdf_text(pdf_bytes: bytes) -> list[str]:
                         if not txt:
                             continue
                         size = float(span.get("size", 10.0))
-                        color = int(span.get("color", 0))
+                        color = int(span.get("color", 0)) & 0xFFFFFF   # some PyMuPDF builds report white as -1
                         bbox = span.get("bbox", (0, 0, 0, 0))
                         cx, cy = (bbox[0] + bbox[2]) / 2.0, (bbox[1] + bbox[3]) / 2.0
                         on_dark_bg = any(r.x0 <= cx <= r.x1 and r.y0 <= cy <= r.y1 for r in dark_rects)

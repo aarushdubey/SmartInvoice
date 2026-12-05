@@ -262,3 +262,14 @@ def run_zip(zip_path: str | Path | None = None, job_id: str | None = None) -> li
     with tempfile.TemporaryDirectory() as tmp:
         safe_extract(Path(zip_path or DATA_ZIP), Path(tmp))
         return run_batch(find_pairs(Path(tmp)), job_id)
+
+
+def agents_process_pair(wo_pdf: str | Path, inv_pdf: str | Path) -> CaseResult:
+    """Alternative engine (ingestion.extractor + agents.orchestrator), kept for side-by-side scoring:
+    python code/src/scorecard.py --pipeline src.pipeline:agents_process_pair"""
+    from ..agents.orchestrator import process_pair as orchestrate_pair
+    from ..ingestion.extractor import parse_invoice, parse_work_order
+    wo_path, inv_path = Path(wo_pdf), Path(inv_pdf)
+    wo = parse_work_order(wo_path.read_bytes(), filename=wo_path.name)
+    inv = parse_invoice(inv_path.read_bytes(), filename=inv_path.name)
+    return orchestrate_pair(wo, inv, conn=None, persist=False)

@@ -12,3 +12,7 @@ pillow==11.1.0
 openpyxl==3.1.5
 httpx==0.28.1
 pytest==8.3.4
+# used by the ingestion, agents and security modules
+pymupdf==1.25.1
+rapidfuzz==3.11.0
+numpy==2.2.1

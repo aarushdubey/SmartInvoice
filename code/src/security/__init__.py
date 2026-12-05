@@ -59,3 +59,30 @@ def scan(*texts: str) -> SecurityCheckResult:
             findings.append(f"{name}: \"{joined[max(0, m.start() - 30):m.end() + 30].strip()}\"")
     return SecurityCheckResult(injection_detected=injection, bank_change_flagged=bank, findings=findings,
                                pii_redactions_count=redact(joined)[1])
+
+
+from .guard import (
+    MAX_UPLOAD_BYTES,
+    PIIRedactionResult,
+    detect_hidden_pdf_text,
+    redact_pii,
+    safe_extract_zip_entries,
+    scan_prompt_injection,
+    validate_pdf_bytes,
+)
+
+__all__ = [
+    "INJECTION_PATTERNS",
+    "BANK_CHANGE_PATTERNS",
+    "SecurityCheckResult",
+    "redact",
+    "redact_text",
+    "scan",
+    "MAX_UPLOAD_BYTES",
+    "PIIRedactionResult",
+    "detect_hidden_pdf_text",
+    "redact_pii",
+    "safe_extract_zip_entries",
+    "scan_prompt_injection",
+    "validate_pdf_bytes",
+]

@@ -1,0 +1,8 @@
+# Never convert line endings in binary documents
+*.pdf binary
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.zip binary
+*.whl binary
+*.db binary

@@ -15,6 +15,7 @@ If a plug-in raises, the fallback is used and the case records a warning (never 
 from __future__ import annotations
 
 import importlib
+import inspect
 import os
 import re
 import sqlite3
@@ -87,16 +88,46 @@ def _read(pdf: Path, kind: str, warnings: list[str]) -> WorkOrderDoc | InvoiceDo
     return extract.parse_work_order(text) if kind == "work_order" else extract.parse_invoice(text)
 
 
+def _call_plugin(plug, wo, inv, security, duplicate, rates):
+    try:
+        n = len(inspect.signature(plug).parameters)
+    except (TypeError, ValueError):
+        n = 5
+    return plug(wo, inv, security, duplicate, rates) if n >= 5 else plug(wo, inv, security)
+
+
+def _db_gate(decision: rules.Decision, wo, inv, security, duplicate, rates) -> rules.Decision:
+    """Two rule engines, one payment. Database facts a document-only classifier cannot see (duplicates, contract rate card) always gate payment."""
+    ours = rules.classify(wo, inv, security, duplicate, rates)
+    hits = [r for r in ours.rules if r.rule_id in ("R3_DUPLICATE", "R5_RATE") and r.verdict != RuleVerdict.PASS]
+    if hits and decision.classification != Classification.NEED_REVIEW:
+        decision.classification = Classification.NEED_REVIEW
+        decision.rationale += " | " + "; ".join(r.reason for r in hits)
+    decision.rules.extend(hits)
+    if decision.classification == Classification.AUTHORISED and ours.classification != Classification.AUTHORISED:
+        # payment needs BOTH rule engines to agree; otherwise the built-in engine's stricter verdict stands
+        decision.classification = ours.classification
+        decision.rationale = f"{ours.rationale} | Team classifier said Authorised; both engines must agree to pay"
+        decision.rules.extend(r for r in ours.rules if r.verdict != RuleVerdict.PASS)
+    return decision
+
+
 def _classify(wo, inv, security, duplicate, rates, warnings: list[str]) -> rules.Decision:
     plug = classifier_plugin()
     if plug:
         try:
-            out = plug(wo, inv, security, duplicate, rates)
+            out = _call_plugin(plug, wo, inv, security, duplicate, rates)
             if isinstance(out, rules.Decision):
-                return out
+                return _db_gate(out, wo, inv, security, duplicate, rates)
+            if hasattr(out, "classification") and hasattr(out, "rationale"):
+                d = rules.Decision(Classification(out.classification), str(out.rationale),
+                                   float(getattr(out, "confidence", min(wo.overall_confidence, inv.overall_confidence))),
+                                   list(getattr(out, "rules", []) or []), list(getattr(out, "comparisons", []) or []))
+                return _db_gate(d, wo, inv, security, duplicate, rates)
             if isinstance(out, tuple) and len(out) >= 2:
-                return rules.Decision(Classification(out[0]), str(out[1]),
-                                      min(wo.overall_confidence, inv.overall_confidence))
+                d = rules.Decision(Classification(out[0]), str(out[1]),
+                                   min(wo.overall_confidence, inv.overall_confidence))
+                return _db_gate(d, wo, inv, security, duplicate, rates)
             warnings.append("Classifier module returned an unknown shape; used built-in rules")
         except Exception as e:  # noqa: BLE001
             warnings.append(f"Classifier module failed ({e}); used built-in rules")

@@ -76,6 +76,20 @@ class LineItem(BaseModel):
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
 
 
+class IngestionMeta(BaseModel):
+    """How a document was read. Lets reviewers judge extraction quality without re-opening the file."""
+
+    kind: str = ""                       # pdf | png | jpeg | tiff | ...
+    size_bytes: int = 0
+    pages: int = 0
+    page_methods: list[str] = Field(default_factory=list)   # pdf_text | ocr per page
+    ocr_backend: Optional[str] = None
+    ocr_variants: list[str] = Field(default_factory=list)
+    min_page_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    hidden_text_findings: list[str] = Field(default_factory=list)
+    elapsed_ms: int = 0
+
+
 class WorkOrderDoc(BaseModel):
     wo_number: str
     description: str = ""
@@ -95,6 +109,9 @@ class WorkOrderDoc(BaseModel):
     overall_confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     sha256: str = ""
     warnings: list[str] = Field(default_factory=list)
+    field_evidence: dict[str, ExtractedField] = Field(default_factory=dict)
+    description_quantities: dict[str, float] = Field(default_factory=dict)   # counts stated in the description
+    ingestion: IngestionMeta = Field(default_factory=IngestionMeta)
 
 
 class InvoiceDoc(BaseModel):
@@ -122,6 +139,12 @@ class InvoiceDoc(BaseModel):
     overall_confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     sha256: str = ""
     warnings: list[str] = Field(default_factory=list)
+    field_evidence: dict[str, ExtractedField] = Field(default_factory=dict)
+    reported_quantities: dict[str, float] = Field(default_factory=dict)      # normalized_item -> completed count
+    quantity_flags: list[str] = Field(default_factory=list)                  # why a count is doubtful
+    no_work_stated: bool = False
+    conflicting_quantities: bool = False
+    ingestion: IngestionMeta = Field(default_factory=IngestionMeta)
 
 
 class FieldComparison(BaseModel):

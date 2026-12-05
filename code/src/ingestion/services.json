@@ -1,0 +1,17 @@
+{
+  "SD_BOX": {
+    "label": "SD box maintenance",
+    "nouns": "(?:safe[\\s-]+dep[o0]sit[\\s-]+|s[ .]*d[ .]+\\s*|deposit[\\s-]+)?(?:box(?:es|s)?|b[o0]x(?:es)?)",
+    "verbs": "servic(?:ed|ing)|maintain(?:ed|ing)|maintenance|complet(?:ed|ing)|cleaned|repaired|refurbished"
+  },
+  "LOCK_REPLACEMENT": {
+    "label": "lock replacement",
+    "nouns": "(?:dual[\\s-]+custody\\s+|safe\\s+)?l[o0]cks?(?:\\s+cylinders?)?",
+    "verbs": "replac(?:ed|ing|ements?)|install(?:ed|ing|ations?)|swapped(?:\\s+out)?|changed|fitted|renewed",
+    "lesser": {
+      "key": "LOCK_INSPECTION",
+      "label": "lock inspection",
+      "verbs": "inspect(?:ed|ing|ion)|test(?:ed|ing)|check(?:ed|ing)|servic(?:ed|ing)|maintain(?:ed|ing)|examined|lubricated"
+    }
+  }
+}

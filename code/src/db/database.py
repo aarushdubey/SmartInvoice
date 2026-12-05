@@ -126,6 +126,30 @@ CREATE TABLE IF NOT EXISTS batch_jobs (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS ingested_documents (
+    sha256 TEXT PRIMARY KEY,
+    doc_type TEXT NOT NULL,
+    filename TEXT,
+    ok INTEGER NOT NULL,
+    error_code TEXT,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ingested_type ON ingested_documents(doc_type);
+
+CREATE TABLE IF NOT EXISTS ingestion_pairs (
+    pair_id TEXT PRIMARY KEY,
+    job_id TEXT,
+    label TEXT NOT NULL,
+    status TEXT NOT NULL,
+    wo_sha256 TEXT,
+    inv_sha256 TEXT,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ingestion_pairs_job ON ingestion_pairs(job_id);
+CREATE INDEX IF NOT EXISTS idx_ingestion_pairs_wo ON ingestion_pairs(wo_sha256);
+
 CREATE TABLE IF NOT EXISTS mock_mailbox (
     email_id TEXT PRIMARY KEY,
     case_id TEXT NOT NULL,

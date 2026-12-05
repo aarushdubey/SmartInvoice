@@ -1,0 +1,1 @@
+"""SmartInvoice AI backend package."""

@@ -1,8 +1,8 @@
 """Scorecard: grade the pipeline on the organiser's 20 pairs AND the team's 14 unseen pairs.
 
-    python code/scorecard.py                                  # uses src.pipeline:process_pair
-    python code/scorecard.py --pipeline mymodule:classify     # any function (wo_pdf, inv_pdf) -> class or object
-    python code/scorecard.py --only unseen --json out.json
+    python code/src/scorecard.py                                  # uses src.pipeline:process_pair
+    python code/src/scorecard.py --pipeline mymodule:classify     # any function (wo_pdf, inv_pdf) -> class or object
+    python code/src/scorecard.py --only unseen --json out.json
 
 The headline safety metric is WRONG PAYMENTS: cases classified Authorised that should not be paid.
 A bank can live with a few extra human reviews; it cannot live with paying for work that was not done.
@@ -19,7 +19,7 @@ import zipfile
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "code"))
 
 CLASSES = ["Authorised", "Work not done", "Dispute", "Need Review"]

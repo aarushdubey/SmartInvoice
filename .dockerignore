@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.venv
+**/__pycache__
+**/.pytest_cache
+artifacts
+state
+code/vendor/windows
+docs/Presentation template
+docs/Use case
+docs/*.pptx

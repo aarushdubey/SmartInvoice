@@ -1,0 +1,401 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SmartInvoice local mock API",
+    "version": "1.0.0",
+    "description": "Synthetic UC05 demonstration. A submitted case may create a receipt in the local mock SAP store only after validation."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Service health",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/work-orders": {
+      "get": {
+        "summary": "List available synthetic work orders",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "summary": "List demo scenarios",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/demo/{scenario}": {
+      "post": {
+        "summary": "Run a demo scenario",
+        "responses": {
+          "201": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "scenario",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/invoices": {
+      "post": {
+        "summary": "Process a PDF or raster invoice",
+        "responses": {
+          "201": {
+            "description": "Successful response"
+          },
+          "400": {
+            "description": "Incorrect document type or malformed intake request"
+          },
+          "413": {
+            "description": "Body exceeds 12 MiB"
+          },
+          "415": {
+            "description": "Wrong upload media type"
+          }
+        },
+        "parameters": [
+          {
+            "name": "workOrder",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "correction",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Reviewer",
+            "in": "header",
+            "description": "Required for a corrected invoice",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Review-Note",
+            "in": "header",
+            "description": "Required for a corrected invoice",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["invoice"],
+                "properties": {
+                  "invoice": {"type": "string", "format": "binary"},
+                  "attachment": {"type": "array", "maxItems": 3, "items": {"type": "string", "format": "binary"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cases": {
+      "get": {
+        "summary": "List recent cases",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/cases/{caseId}": {
+      "get": {
+        "summary": "Retrieve evidence, audit, and case status",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "caseId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/cases/{caseId}/agent": {
+      "parameters": [{"name": "caseId", "in": "path", "required": true, "schema": {"type": "string"}}],
+      "post": {
+        "summary": "Run a read-only scope review and record its model trace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["mode"],
+                "properties": {"mode": {"enum": ["offline", "auto"]}}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "Scope finding, next step, source pointers, and provider attempts"},
+          "404": {"description": "Case not found"},
+          "422": {"description": "Unsupported review mode"},
+          "429": {"description": "AI review slots busy"}
+        }
+      }
+    },
+    "/api/intake/stats": {
+      "get": {
+        "summary": "Count rejected primary uploads",
+        "responses": {
+          "200": {
+            "description": "Rejection count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["rejectedUploads"],
+                  "properties": {"rejectedUploads": {"type": "integer", "minimum": 0}}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/metrics": {
+      "get": {
+        "summary": "Aggregate provider outcomes, policy agreement, latency and token usage from the audit trail",
+        "responses": {"200": {"description": "Review totals and provider counters"}}
+      }
+    },
+    "/api/cases/{caseId}/review": {
+      "post": {
+        "summary": "Request correction or reject an exception",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action",
+                  "reviewer",
+                  "note"
+                ],
+                "properties": {
+                  "action": {
+                    "enum": [
+                      "reject",
+                      "request_correction"
+                    ]
+                  },
+                  "reviewer": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "caseId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/api/demo/outcome.xlsx": {
+      "get": {
+        "summary": "Download the sample outcome workbook",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/demo/outcome.zip": {
+      "get": {
+        "summary": "Download the sample workbook and payment JSONs",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/api/batch/outcome.zip": {
+      "get": {
+        "summary": "Reprocess the supplied dataset and download the output bundle",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/mock/work-orders/{workOrder}": {
+      "get": {
+        "summary": "Retrieve a synthetic work order",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "workOrder",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/mock/suppliers/V-204": {
+      "get": {
+        "summary": "Retrieve the local supplier master record",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/mock/contracts/SOW-SD-2026": {
+      "get": {
+        "summary": "Retrieve rates and contract terms",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/mock/approval-rules": {
+      "get": {
+        "summary": "Retrieve the automatic approval policy",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/mock/mailbox": {
+      "get": {
+        "summary": "List stored mock exception emails",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      }
+    },
+    "/mock/sap/payment-requests": {
+      "get": {
+        "summary": "List mock SAP receipts",
+        "responses": {
+          "200": {
+            "description": "Successful response"
+          }
+        }
+      },
+      "post": {
+        "summary": "Return or create a mock receipt for a validated case",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "caseId"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "caseId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent mock SAP receipt"
+          },
+          "409": {
+            "description": "Case is blocked or is not fully validated"
+          },
+          "422": {
+            "description": "Unexpected payload fields"
+          }
+        }
+      }
+    }
+  }
+}

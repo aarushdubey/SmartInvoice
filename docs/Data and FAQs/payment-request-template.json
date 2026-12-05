@@ -1,0 +1,21 @@
+{
+  "paymentRequestId": "PR-100001",
+  "currency": "USD",
+  "invoice": {
+    "invoiceNumber": "INV-2026-001",
+    "invoiceDate": "2026-11-20",
+    "amount": 1500.00
+  },
+  "workOrder": {
+    "workOrderNumber": "WO-45000123",
+    "description": "HVAC maintenance services"
+  },
+  "vendor": {
+    "vendorId": "100045",
+    "vendorName": "ABC Services Inc."
+  },
+  "payment": {
+    "paymentMethod": "BANK_TRANSFER",
+    "paymentAmount": 1500.00
+  }
+}

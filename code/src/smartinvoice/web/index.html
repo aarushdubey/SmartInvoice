@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>SmartInvoice</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap top"><a class="brand" href="/" aria-label="SmartInvoice home"><span class="mark" aria-hidden="true">≡</span> SmartInvoice</a>
+    <div class="environment"><span></span> Synthetic workspace</div></div>
+  </header>
+  <main class="wrap">
+    <div class="heading"><div><h1>Invoice operations</h1><p>Validate facilities invoices and route exceptions before payment.</p></div>
+    <div class="download-links">
+      <div class="view-buttons">
+        <button type="button" id="view-results" class="button primary" data-view="results">Results table</button>
+        <button type="button" id="view-mailbox" class="button primary" data-view="mailbox">Mailbox</button>
+        <button type="button" id="view-sap" class="button primary" data-view="sap">SAP receipts</button>
+        <button type="button" id="reset-demo" class="button secondary">Reset demo</button>
+      </div>
+      <div><a href="/api/demo/outcome.zip" class="rerun">Download prepared results</a> ·
+      <a href="/api/batch/outcome.zip" class="rerun">Run all 20 pairs and download</a></div></div></div>
+    <section class="panel" id="results" aria-label="Detail view" hidden></section>
+    <section class="metrics" aria-label="Case totals" id="metrics"></section>
+    <section class="dashboard" id="dashboard" aria-label="Dashboard"></section>
+    <div class="workspace">
+      <aside>
+        <section class="panel intake">
+          <h2>New invoice</h2>
+          <form id="upload">
+            <label for="file" class="file-label"><span class="upload-icon" aria-hidden="true">↑</span><strong id="filename">Choose invoice</strong><span>PDF, PNG, JPEG or single-page TIFF up to 12 MiB</span></label>
+            <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif" required>
+            <label for="attachments">Supporting files <span class="muted">(optional, up to 3)</span></label>
+            <input id="attachments" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.tiff,.tif,.webp">
+            <label for="work-order">Link to a work order</label>
+            <select id="work-order"><option value="">Detect from invoice</option></select>
+            <button class="button primary" type="submit">Validate invoice</button>
+          </form>
+        </section>
+        <section class="panel examples">
+          <h2>Demo scenarios</h2><div id="scenarios"></div>
+        </section>
+      </aside>
+      <section class="panel queue">
+        <div class="section-top"><h2>Case queue</h2><label class="sr-only" for="filter">Filter cases</label><select id="filter">
+          <option value="">All cases</option><option value="Review queued">Review queued</option><option value="SAP submitted">SAP submitted</option><option value="Correction requested">Correction requested</option><option value="Rejected">Rejected</option><option value="Superseded">Superseded</option>
+        </select></div>
+        <p id="message" role="status" aria-live="polite"></p>
+        <div id="wrong-file" class="wrong-file" role="alert" hidden>
+          <strong>Wrong file</strong>
+          <span id="wrong-file-reason"></span>
+        </div>
+        <div id="queue"></div>
+        <article id="case" aria-label="Selected invoice case" hidden></article>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap">UC05 SmartInvoice AI <span>Team T22</span></footer>
+</body>
+</html>

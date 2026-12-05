@@ -1,0 +1,2 @@
+# Optional, for connected or pre-provisioned installs.
+nemoguardrails==0.25.0

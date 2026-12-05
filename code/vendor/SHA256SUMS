@@ -1,0 +1,14 @@
+4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6  linux/colorama-0.4.6-py2.py3-none-any.whl
+9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7  linux/iniconfig-2.3.1-py3-none-any.whl
+81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2  linux/packaging-26.4-py3-none-any.whl
+62f5409336adb0663b7caa0da5c7d9e7bdbaae9ce761d34669420c2a801b2780  linux/pillow-12.2.0-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec  linux/pluggy-1.7.0-py3-none-any.whl
+2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9  linux/pygments-2.21.0-py3-none-any.whl
+33e4fb41ca352810eb4e9838aa0d82d6888a5f8bf682f43e99cce5faa666255c  linux/pypdf-6.21.4-py3-none-any.whl
+81df25c1ab4c13ff773102d3cbea1967511d079123b067fc077bd0c4d57d91d8  linux/pypdfium2-5.13.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588  linux/pytest-9.2.0-py3-none-any.whl
+7108fa533940151b3da31ec859426157746797a7b2d7890718ff0a1aa7d6675b  linux/tesserocr-2.9.2-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl
+7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  tessdata/eng.traineddata
+6e6b2a0c538fc200b38ff9eb6628228b77908c319a005815f2dde585a0664b60  windows/pillow-12.2.0-cp311-cp311-win_amd64.whl
+47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb  windows/pypdfium2-5.13.0-py3-none-win_amd64.whl
+cdc10143bb3b7189fea969033ac248c87129b88201f19f33f67b12c167a1cfed  windows/tesserocr-2.13.0-cp311-cp311-win_amd64.whl

@@ -1,0 +1,11 @@
+define flow validate invoice review input
+  $allowed = execute validate_review_input
+  if not $allowed
+    bot refuse to respond
+    stop
+
+define flow validate invoice review output
+  $allowed = execute validate_review_output
+  if not $allowed
+    bot refuse to respond
+    stop

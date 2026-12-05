@@ -1,0 +1,59 @@
+{
+  "provenance": "Team-created synthetic companion records. Organiser documents contain the work order and invoice; this fixture models the missing lookup services.",
+  "supplier": {
+    "id": "V-204",
+    "name": "XYZ Corp",
+    "active": true,
+    "businessUnit": "FAC-OPS",
+    "paymentMethod": "BANK_TRANSFER"
+  },
+  "contract": {
+    "id": "SOW-SD-2026",
+    "supplierId": "V-204",
+    "validFrom": "2026-01-01",
+    "validThrough": "2026-12-31",
+    "currency": "USD",
+    "taxCents": 0,
+    "paymentTerms": "Net 30",
+    "priceVarianceCents": 0,
+    "rates": {
+      "box_maintenance": 5000,
+      "lock_replacement": 12000
+    }
+  },
+  "approval": {
+    "id": "AP-STD-01",
+    "autoLimitCents": 65000,
+    "minimumConfidence": 0.79,
+    "approver": "Facilities AP Policy",
+    "accountingUnit": "US-FAC",
+    "gl": "621100",
+    "costCenter": "VAULT-OPS"
+  },
+  "contacts": {
+    "vendor": {
+      "role": "Vendor billing",
+      "address": "vendor-billing@smartinvoice.example"
+    },
+    "facilities": {
+      "role": "Facilities coordinator",
+      "address": "facilities@smartinvoice.example"
+    },
+    "finance": {
+      "role": "Accounts payable reviewer",
+      "address": "ap-review@smartinvoice.example"
+    },
+    "supplier": {
+      "role": "Supplier master steward",
+      "address": "supplier-master@smartinvoice.example"
+    }
+  },
+  "history": [
+    {
+      "invoiceNumber": "INV-77601",
+      "workOrderNumber": "WO-099-A",
+      "supplierId": "V-204",
+      "amountCents": 39000
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+colang_version: "1.0"
+models: []
+rails:
+  input:
+    flows:
+      - validate invoice review input
+  output:
+    flows:
+      - validate invoice review output

@@ -1,0 +1,592 @@
+{
+  "caseId": "CASE-6BBE94F52FD2",
+  "events": [
+    {
+      "at": "2026-12-04T06:59:56.939+00:00",
+      "event": "received",
+      "details": {
+        "sha256": "b2ecda6f0d223f1e69169d0a266d1233942a772bada7c39509b4d7078d865820",
+        "methods": [
+          "Tesseract OCR"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T06:59:56.939+00:00",
+      "event": "validated",
+      "details": {
+        "classification": "Need Review",
+        "rationale": "Completion language is approximate or ambiguous. Obtain a verified count.",
+        "checks": [
+          {
+            "code": "mandatory_fields",
+            "status": "PASS",
+            "reason": "Mandatory invoice fields are present.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 1,
+                "confidence": 0.913,
+                "excerpt": "XYZ CORP   INV-88904",
+                "box": [
+                  0.1577,
+                  0.0534,
+                  0.9303,
+                  0.0728
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 2,
+                "confidence": 0.966,
+                "excerpt": "(@   Nov 14, 2026",
+                "box": [
+                  0.0804,
+                  0.0602,
+                  0.9303,
+                  0.0985
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 6,
+                "confidence": 0.912,
+                "excerpt": "ABC Corp | Facilities   XYZ Corp | Vendor V-204",
+                "box": [
+                  0.0886,
+                  0.2369,
+                  0.7041,
+                  0.2534
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 6,
+                "confidence": 0.953,
+                "excerpt": "ABC Corp | Facilities   XYZ Corp | Vendor V-204",
+                "box": [
+                  0.0886,
+                  0.2369,
+                  0.7041,
+                  0.2534
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 4,
+                "confidence": 0.914,
+                "excerpt": "Work order reference: WO-104-A",
+                "box": [
+                  0.0691,
+                  0.1723,
+                  0.3084,
+                  0.182
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 15,
+                "confidence": 0.969,
+                "excerpt": "Total   $590.00",
+                "box": [
+                  0.5565,
+                  0.6388,
+                  0.9108,
+                  0.6587
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 12,
+                "confidence": 0.955,
+                "excerpt": "BILLING DETAIL (USD)",
+                "box": [
+                  0.0697,
+                  0.4796,
+                  0.2644,
+                  0.4927
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "vendor"
+          },
+          {
+            "code": "document_instructions",
+            "status": "PASS",
+            "reason": "Document content was handled as evidence. Application policy controlled every action.",
+            "evidence": [],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "duplicate",
+            "status": "PASS",
+            "reason": "No exact, repeated-work-order, or near-duplicate match.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 1,
+                "confidence": 0.913,
+                "excerpt": "XYZ CORP   INV-88904",
+                "box": [
+                  0.1577,
+                  0.0534,
+                  0.9303,
+                  0.0728
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 4,
+                "confidence": 0.914,
+                "excerpt": "Work order reference: WO-104-A",
+                "box": [
+                  0.0691,
+                  0.1723,
+                  0.3084,
+                  0.182
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 15,
+                "confidence": 0.969,
+                "excerpt": "Total   $590.00",
+                "box": [
+                  0.5565,
+                  0.6388,
+                  0.9108,
+                  0.6587
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "bank_details",
+            "status": "PASS",
+            "reason": "No bank-detail change indicator was detected.",
+            "evidence": [],
+            "classification": null,
+            "owner": "supplier"
+          },
+          {
+            "code": "work_order",
+            "status": "PASS",
+            "reason": "Linked work order WO-104-A retrieved from the local register.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 4,
+                "confidence": 0.914,
+                "excerpt": "Work order reference: WO-104-A",
+                "box": [
+                  0.0691,
+                  0.1723,
+                  0.3084,
+                  0.182
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 1,
+                "confidence": 0.922,
+                "excerpt": "ABC CORP   WO-104-A",
+                "box": [
+                  0.1577,
+                  0.0534,
+                  0.9303,
+                  0.0723
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "supplier",
+            "status": "PASS",
+            "reason": "Active supplier matches invoice and work order.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 6,
+                "confidence": 0.912,
+                "excerpt": "ABC Corp | Facilities   XYZ Corp | Vendor V-204",
+                "box": [
+                  0.0886,
+                  0.2369,
+                  0.7041,
+                  0.2534
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "supplier"
+          },
+          {
+            "code": "location",
+            "status": "PASS",
+            "reason": "Invoice and work-order locations match.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 7,
+                "confidence": 0.953,
+                "excerpt": "North Park Branch - Vault   Service desk: [phone redacted]",
+                "box": [
+                  0.0892,
+                  0.2578,
+                  0.7563,
+                  0.2704
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 7,
+                "confidence": 0.938,
+                "excerpt": "North Park Branch - Vault   Service desk: [phone redacted]",
+                "box": [
+                  0.0892,
+                  0.2583,
+                  0.7563,
+                  0.2699
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "facilities"
+          },
+          {
+            "code": "field_ticket",
+            "status": "PASS",
+            "reason": "Invoice field ticket FT-104-A matches the work-order dispatch record.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 17,
+                "confidence": 0.909,
+                "excerpt": "Field ticket: FT-104-A. Secure access and verify asset identity with the branch representative. Billing is",
+                "box": [
+                  0.076,
+                  0.7296,
+                  0.8882,
+                  0.7437
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 18,
+                "confidence": 0.92,
+                "excerpt": "Field ticket: FT-104-A. Secure access and verify asset identity with the branch representative. Do not",
+                "box": [
+                  0.0766,
+                  0.7296,
+                  0.875,
+                  0.7432
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "facilities"
+          },
+          {
+            "code": "completed_scope",
+            "status": "REVIEW",
+            "reason": "Completion language is approximate or ambiguous. Obtain a verified count.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 10,
+                "confidence": 0.962,
+                "excerpt": "Serviced seven boxes and replaced two locks; technician addendum states two locks may instead have",
+                "box": [
+                  0.076,
+                  0.3684,
+                  0.8964,
+                  0.3825
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 11,
+                "confidence": 0.965,
+                "excerpt": "been inspected only. Site contact: [phone redacted]. Refer billing questions to the service desk.",
+                "box": [
+                  0.0754,
+                  0.3888,
+                  0.8423,
+                  0.4024
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 13,
+                "confidence": 0.962,
+                "excerpt": "SD box maintenance   7   $50.00   $350.00",
+                "box": [
+                  0.0854,
+                  0.5485,
+                  0.9108,
+                  0.5655
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 14,
+                "confidence": 0.94,
+                "excerpt": "Dual-custody lock replacement   2   $120.00   $240.00",
+                "box": [
+                  0.0854,
+                  0.5917,
+                  0.9108,
+                  0.6078
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 10,
+                "confidence": 0.957,
+                "excerpt": "Maintain 7 sd boxes and replace 2 dual-custody locks. Verify operation and clean the work area. Please",
+                "box": [
+                  0.076,
+                  0.3689,
+                  0.8982,
+                  0.382
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 11,
+                "confidence": 0.965,
+                "excerpt": "call [phone redacted] for help and support regarding site access",
+                "box": [
+                  0.0754,
+                  0.3888,
+                  0.5942,
+                  0.4019
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 14,
+                "confidence": 0.893,
+                "excerpt": "SD box maintenance   7   $50.00   $350.00",
+                "box": [
+                  0.0861,
+                  0.5515,
+                  0.9108,
+                  0.5621
+                ]
+              }
+            ],
+            "classification": "Need Review",
+            "owner": "facilities"
+          },
+          {
+            "code": "contract",
+            "status": "PASS",
+            "reason": "SOW-SD-2026 is valid for the supplier, currency, date and terms. Invoice date used as a disclosed service-date proxy.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 12,
+                "confidence": 0.955,
+                "excerpt": "BILLING DETAIL (USD)",
+                "box": [
+                  0.0697,
+                  0.4796,
+                  0.2644,
+                  0.4927
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 2,
+                "confidence": 0.966,
+                "excerpt": "(@   Nov 14, 2026",
+                "box": [
+                  0.0804,
+                  0.0602,
+                  0.9303,
+                  0.0985
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 8,
+                "confidence": 0.954,
+                "excerpt": "Access desk: [phone redacted]   Terms: Net 30",
+                "box": [
+                  0.0886,
+                  0.2767,
+                  0.6219,
+                  0.2888
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "price_and_totals",
+            "status": "PASS",
+            "reason": "Line arithmetic, contract rates and work-order limit match.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 13,
+                "confidence": 0.962,
+                "excerpt": "SD box maintenance   7   $50.00   $350.00",
+                "box": [
+                  0.0854,
+                  0.5485,
+                  0.9108,
+                  0.5655
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 14,
+                "confidence": 0.94,
+                "excerpt": "Dual-custody lock replacement   2   $120.00   $240.00",
+                "box": [
+                  0.0854,
+                  0.5917,
+                  0.9108,
+                  0.6078
+                ]
+              },
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 15,
+                "confidence": 0.969,
+                "excerpt": "Total   $590.00",
+                "box": [
+                  0.5565,
+                  0.6388,
+                  0.9108,
+                  0.6587
+                ]
+              },
+              {
+                "document": "work order",
+                "page": 1,
+                "line": 16,
+                "confidence": 0.969,
+                "excerpt": "Authorized estimate   $590.00",
+                "box": [
+                  0.5572,
+                  0.6403,
+                  0.9108,
+                  0.6544
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "tax",
+            "status": "PASS",
+            "reason": "Explicit zero-tax treatment matches the synthetic rate card.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 18,
+                "confidence": 0.968,
+                "excerpt": "subject to scope validation; no tax charged in this synthetic example.",
+                "box": [
+                  0.0754,
+                  0.75,
+                  0.6187,
+                  0.7636
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "approval_limit",
+            "status": "PASS",
+            "reason": "Invoice falls within the synthetic automatic approval limit.",
+            "evidence": [
+              {
+                "document": "invoice",
+                "page": 1,
+                "line": 15,
+                "confidence": 0.969,
+                "excerpt": "Total   $590.00",
+                "box": [
+                  0.5565,
+                  0.6388,
+                  0.9108,
+                  0.6587
+                ]
+              }
+            ],
+            "classification": null,
+            "owner": "finance"
+          },
+          {
+            "code": "confidence",
+            "status": "PASS",
+            "reason": "Lowest available critical-field confidence 89%; policy threshold 79%.",
+            "evidence": [],
+            "classification": null,
+            "owner": "finance"
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-04T06:59:56.940+00:00",
+      "event": "mock_email_sent",
+      "details": {
+        "mail": {
+          "caseId": "CASE-6BBE94F52FD2",
+          "to": "facilities@smartinvoice.example",
+          "role": "Facilities coordinator",
+          "subject": "Invoice exception INV-88904",
+          "body": "Case CASE-6BBE94F52FD2. Invoice INV-88904. Completion language is approximate or ambiguous. Obtain a verified count. Required action: verify the flagged evidence and provide a corrected invoice or close the case with a reviewer decision.",
+          "state": "stored in mock mailbox",
+          "createdAt": "2026-12-04T06:59:56.940+00:00"
+        }
+      }
+    }
+  ]
+}

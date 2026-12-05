@@ -1,0 +1,9 @@
+{
+  "caseId": "CASE-6BBE94F52FD2",
+  "to": "facilities@smartinvoice.example",
+  "role": "Facilities coordinator",
+  "subject": "Invoice exception INV-88904",
+  "body": "Case CASE-6BBE94F52FD2. Invoice INV-88904. Completion language is approximate or ambiguous. Obtain a verified count. Required action: verify the flagged evidence and provide a corrected invoice or close the case with a reviewer decision.",
+  "state": "stored in mock mailbox",
+  "createdAt": "2026-12-04T06:59:56.940+00:00"
+}

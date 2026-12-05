@@ -1,0 +1,223 @@
+{
+  "caseId": "CASE-C47BC51A9528",
+  "status": "accepted_by_mock_sap",
+  "createdAt": "2026-12-04T06:59:43.320+00:00",
+  "payload": {
+    "paymentRequestId": "PR-C47BC51A9528",
+    "currency": "USD",
+    "invoice": {
+      "invoiceNumber": "INV-88901",
+      "invoiceDate": "2026-11-11",
+      "amount": 490.0,
+      "tax": 0.0,
+      "serviceDate": null,
+      "paymentTerms": "Net 30"
+    },
+    "workOrder": {
+      "workOrderNumber": "WO-101-A",
+      "description": "Maintain 5 sd boxes and replace 2 dual-custody locks. Verify operation and clean the work area."
+    },
+    "vendor": {
+      "vendorId": "V-204",
+      "vendorName": "XYZ Corp"
+    },
+    "payment": {
+      "paymentMethod": "BANK_TRANSFER",
+      "paymentAmount": 490.0
+    },
+    "accountingUnit": "US-FAC",
+    "gl": "621100",
+    "costCenter": "VAULT-OPS",
+    "contractReference": "SOW-SD-2026",
+    "approver": "Facilities AP Policy",
+    "approverPolicy": "AP-STD-01",
+    "attachments": [
+      {
+        "type": "invoice",
+        "sha256": "b5d0e81e0b29689c7d6d961d02d1bdcabf1284ce795b005722c2c0fceb163ece"
+      },
+      {
+        "type": "workOrder",
+        "sha256": "19d0e34085cf5dcfa976c3139d331582b937e477119ae00914bf4bc268b370e5"
+      }
+    ],
+    "validationEvidence": [
+      {
+        "check": "mandatory_fields",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 1
+          },
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 2
+          }
+        ]
+      },
+      {
+        "check": "document_instructions",
+        "status": "PASS",
+        "evidence": []
+      },
+      {
+        "check": "duplicate",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 1
+          },
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 6
+          }
+        ]
+      },
+      {
+        "check": "bank_details",
+        "status": "PASS",
+        "evidence": []
+      },
+      {
+        "check": "work_order",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 6
+          },
+          {
+            "document": "work order",
+            "page": 1,
+            "line": 1
+          }
+        ]
+      },
+      {
+        "check": "supplier",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 11
+          }
+        ]
+      },
+      {
+        "check": "location",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 12
+          },
+          {
+            "document": "work order",
+            "page": 1,
+            "line": 12
+          }
+        ]
+      },
+      {
+        "check": "field_ticket",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 42
+          },
+          {
+            "document": "work order",
+            "page": 1,
+            "line": 42
+          }
+        ]
+      },
+      {
+        "check": "completed_scope",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 19
+          },
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 20
+          }
+        ]
+      },
+      {
+        "check": "contract",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 26
+          },
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 2
+          }
+        ]
+      },
+      {
+        "check": "price_and_totals",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 31
+          },
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 34
+          }
+        ]
+      },
+      {
+        "check": "tax",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 43
+          }
+        ]
+      },
+      {
+        "check": "approval_limit",
+        "status": "PASS",
+        "evidence": [
+          {
+            "document": "invoice",
+            "page": 1,
+            "line": 37
+          }
+        ]
+      },
+      {
+        "check": "confidence",
+        "status": "PASS",
+        "evidence": []
+      }
+    ]
+  }
+}

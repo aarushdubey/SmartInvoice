@@ -177,14 +177,34 @@ def decide_pair(conn: sqlite3.Connection, wo: WorkOrderDoc, inv: InvoiceDoc,
 
     # Two-key: the AI is consulted only when money would move, and can only confirm or block.
     final, note = decision.classification, None
+    ai_available: Optional[bool] = None
+    ai_agrees: Optional[bool] = None
     if decision.classification == Classification.AUTHORISED:
         ai = llm.review(conn, wo.raw_text_redacted, inv.raw_text_redacted, case_id=case_id)
         decision.rules.append(ai.rule)
         final, note = llm.apply_second_key(decision.classification, ai)
+        ai_available = ai.suggested is not None
+        ai_agrees = ai.agrees_authorised
+        if ai_available and ai_agrees:
+            note = ai.rule.reason
     else:
         decision.rules.append(RuleResult(rule_id=llm.RULE_ID, rule_name="AI second key", verdict=RuleVerdict.PASS,
                                          reason="Not consulted: no payment proposed, the rules decision stands"))
-    rationale = decision.rationale + (f" | {note}" if note else "")
+
+    decision.classification = final
+    new_confidence = rules.compute_confidence(decision, ai_available=ai_available, ai_agrees=ai_agrees)
+    gated_cls, gate_rule, gate_note = rules.check_confidence_gate(decision, new_confidence)
+    if gate_rule is not None:
+        decision.rules.append(gate_rule)
+        final = gated_cls
+        decision.classification = final
+
+    if ai_available is False:
+        rationale = rules.build_rules_rationale(decision, offline_fallback=True, new_confidence=new_confidence)
+    else:
+        rationale = decision.rationale + (f" | {note}" if note else "")
+    if gate_note:
+        rationale += f" | {gate_note}"
     if warnings:
         rationale += " | Warnings: " + "; ".join(warnings)
 
@@ -193,7 +213,7 @@ def decide_pair(conn: sqlite3.Connection, wo: WorkOrderDoc, inv: InvoiceDoc,
                              inv.total_amount, inv.sha256)
     case = CaseResult(case_id=case_id, wo_number=wo.wo_number, invoice_number=inv.invoice_number,
                       status=CaseStatus.AUTHORISED if final == Classification.AUTHORISED else CaseStatus.EXCEPTION,
-                      classification=final, rationale=rationale, overall_confidence=decision.confidence,
+                      classification=final, rationale=rationale, overall_confidence=new_confidence,
                       work_order=wo, invoice=inv, comparisons=decision.comparisons, rules=decision.rules,
                       security=security)
     if final == Classification.AUTHORISED:

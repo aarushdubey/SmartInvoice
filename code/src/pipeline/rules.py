@@ -198,3 +198,71 @@ def classify(wo: WorkOrderDoc, inv: InvoiceDoc, security: SecurityCheckResult,
     else:
         cls, why = Classification.AUTHORISED, ["Invoice matches the work order scope, quantities and agreed rates"]
     return Decision(cls, "; ".join(why), conf, rules, comps)
+
+
+def compute_confidence(
+    decision: Decision,
+    ai_available: Optional[bool] = None,
+    ai_agrees: Optional[bool] = None,
+) -> float:
+    """Compute a rule-based confidence score in [0.0, 1.0].
+
+    - Authorised + AI second key verified: keeps base extraction confidence.
+    - Authorised + Ollama/internet unavailable (ai_available is False): applies
+      conservative rules-only multiplier (0.85x) so offline decisions are
+      distinguishable and marginal extractions (< 0.706) drop below the 0.60 gate.
+    - Need Review: penalizes base confidence by 0.15 per REVIEW rule.
+    - Dispute / Work not done: high certainty in deterministic FAIL rules,
+      penalized by 0.10 per co-occurring REVIEW rule.
+    """
+    base = max(0.0, min(1.0, float(decision.confidence)))
+    review_hits = sum(1 for r in decision.rules if r.verdict == RuleVerdict.REVIEW)
+
+    if decision.classification == Classification.AUTHORISED:
+        if ai_available is False:
+            score = base * 0.85
+        elif ai_available is True and not ai_agrees:
+            score = max(0.1 if base > 0 else 0.0, base - 0.15 * max(1, review_hits))
+        else:
+            score = base
+    elif decision.classification == Classification.NEED_REVIEW:
+        score = max(0.1 if base > 0 else 0.0, base - 0.15 * max(1, review_hits))
+    else:
+        score = max(0.1 if base > 0 else 0.0, base - 0.10 * review_hits)
+
+    return round(max(0.0, min(1.0, score)), 3)
+
+
+def check_confidence_gate(
+    decision: Decision,
+    confidence: float,
+) -> tuple[Classification, Optional[RuleResult], Optional[str]]:
+    """Enforce AUTO_APPROVE_MIN_CONFIDENCE on Authorised decisions."""
+    if decision.classification == Classification.AUTHORISED and confidence < AUTO_APPROVE_MIN_CONFIDENCE:
+        reason = (
+            f"Rule-based confidence {confidence:.3f} is below "
+            f"auto-approve threshold {AUTO_APPROVE_MIN_CONFIDENCE:.2f}"
+        )
+        rule = _rule("R8_CONFIDENCE_GATE", "Rule-based confidence gate", RuleVerdict.REVIEW, reason)
+        return Classification.NEED_REVIEW, rule, f"{reason}; routed to review"
+    return decision.classification, None, None
+
+
+def build_rules_rationale(
+    decision: Decision,
+    offline_fallback: bool = False,
+    new_confidence: Optional[float] = None,
+) -> str:
+    """Produce a deterministic rationale from the rules when Ollama/internet is unavailable."""
+    if decision.classification == Classification.AUTHORISED:
+        passed_ids = [r.rule_id for r in decision.rules if r.verdict == RuleVerdict.PASS and r.rule_id != "AI_SECOND_KEY"]
+        base = decision.rationale or "Invoice matches the work order scope, quantities and agreed rates"
+        if passed_ids:
+            base = f"{base} (Verified rules: {', '.join(passed_ids)})"
+        if offline_fallback:
+            conf_note = f"; confidence={new_confidence:.3f}" if new_confidence is not None else ""
+            return f"{base} | Rules-only fallback: Ollama/internet unavailable{conf_note}"
+        return base
+
+    flagged = [r.reason for r in decision.rules if r.verdict in (RuleVerdict.FAIL, RuleVerdict.REVIEW) and r.reason]
+    return "; ".join(flagged) if flagged else decision.rationale
